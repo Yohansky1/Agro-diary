@@ -415,6 +415,8 @@ mark{background:#ffe14d;color:#1a1a1a;border-radius:3px;padding:0 1px}
 .qr{flex:none;width:150px;height:150px;background:#fff;padding:8px;border-radius:12px;border:1px solid var(--line);image-rendering:pixelated}
 #ab .lnk{margin:2px 0 10px}
 #ab a{color:var(--accent);font-weight:600;overflow-wrap:anywhere}
+.er p a{color:var(--accent);text-decoration:underline;overflow-wrap:anywhere}
+.er p a:hover{text-decoration-thickness:2px}
 </style>
 </head>
 <body>
@@ -625,7 +627,7 @@ function renderDrawer(){
   $("list").innerHTML=h;
   var rows=$("list").querySelectorAll(".er");
   list.forEach(function(e,i){var a=rows[i];a.querySelector(".tt2").textContent=e.title;if(e.color)a.querySelector(".dot").style.background=e.color;fillRem(a.querySelector(".rmi"),e);
-    var pp=a.querySelector("p");if(e.text){pp.textContent=e.text;pp.className="cl"}else pp.remove();
+    var pp=a.querySelector("p");if(e.text){linkify(pp,e.text);pp.className="cl"}else pp.remove();
     var ph=a.querySelector(".ph");
     if(e.photos&&e.photos.length){e.photos.forEach(function(u){var im=new Image();im.src=u;im.alt="Фото к записи «"+e.title+"»";ph.appendChild(im)})}else ph.remove()});
 }
@@ -980,6 +982,18 @@ $("thxc").onclick=function(){var b=this,u=$("thxl").href;
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(done,fb);else fb()};
 $("abx").onclick=function(){$("ab").classList.remove("on")};
 $("ab").onclick=function(e){if(e.target===this)this.classList.remove("on")};
+/* ссылки в заметках */
+function linkify(el,text){
+  el.textContent="";
+  var re=/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi,last=0,m;
+  while((m=re.exec(text))){
+    var u=m[0],t=u.match(/[.,;:!?)\]»”]+$/);
+    if(t)u=u.slice(0,u.length-t[0].length);
+    if(!u)continue;
+    if(m.index>last)el.appendChild(document.createTextNode(text.slice(last,m.index)));
+    var a=document.createElement("a");a.textContent=u;a.href=/^www\./i.test(u)?"https://"+u:u;a.target="_blank";a.rel="noopener noreferrer";
+    el.appendChild(a);last=m.index+u.length;re.lastIndex=last}
+  if(last<text.length)el.appendChild(document.createTextNode(text.slice(last)))}
 /* звук */
 var actx=null,nbuf=null,lastSnd=0;
 function sndOn(){return state.snd!==false}
@@ -1097,7 +1111,20 @@ openDb().then(load).then(function(){applyFs();applyGfs();sndUi();refresh();check
 </script>
 <script>
 (function(){
-  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});
+  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+    var had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange",function(){if(!had){had=true;return}showUpdate()});
+    navigator.serviceWorker.register("sw.js").then(function(r){
+      document.addEventListener("visibilitychange",function(){if(!document.hidden)r.update().catch(function(){})})
+    }).catch(function(){});
+  }
+  function showUpdate(){
+    if(document.getElementById("upd"))return;
+    var d=document.createElement("div");d.id="upd";
+    d.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#1d1a2b;color:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;gap:14px;align-items:center;font:500 .95rem Onest,system-ui,sans-serif";
+    d.innerHTML='<span>Вышла новая версия</span><button type="button" style="border:0;border-radius:10px;padding:8px 14px;font-weight:700;background:#9d88ff;color:#120c33;cursor:pointer">Обновить</button>';
+    d.querySelector("button").onclick=function(){location.reload()};
+    document.body.appendChild(d)}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
   if(!("Notification" in window))return;
   var box=document.querySelector("#rm .box"),anchor=document.getElementById("auto2");
