@@ -1154,7 +1154,7 @@ function checkRem(){
     else new Notification(title,{body:body})}}catch(x){}}}
 setInterval(checkRem,60000);
 /* о программе */
-var ABOUT={version:"2.3",author:"Yuriy Sadikov"};
+var ABOUT={version:"2.0.0",author:"Yuriy Sadikov"};
 function showAbout(){
   $("abv").textContent="Версия "+ABOUT.version;
   var a=$("aba");a.hidden=!ABOUT.author;if(ABOUT.author)a.textContent="Автор: "+ABOUT.author;
